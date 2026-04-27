@@ -1,0 +1,28 @@
+{
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.tabSize": 2,
+  "[python]": {
+    "editor.defaultFormatter": "ms-python.python",
+    "editor.tabSize": 4
+  },
+  "python.defaultInterpreterPath": "./services/api/.venv/bin/python",
+  "python.analysis.extraPaths": ["./services/api"],
+  "eslint.workingDirectories": [
+    "./apps/web",
+    "./apps/bff",
+    "./packages/embed",
+    "./packages/shared"
+  ],
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/.venv": true,
+    "**/node_modules": true,
+    "**/.DS_Store": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/.venv": true,
+    "**/dist": true
+  }
+}

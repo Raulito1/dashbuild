@@ -1,0 +1,93 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: dashbuild-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: dashbuild
+      POSTGRES_USER: dashbuild
+      POSTGRES_PASSWORD: dashbuild
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - dashbuild-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dashbuild -d dashbuild"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: dashbuild-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    networks:
+      - dashbuild-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  dashbuild-api:
+    build:
+      context: ../services/api
+      dockerfile: Dockerfile
+    container_name: dashbuild-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      POSTGRES_URL: postgresql+asyncpg://dashbuild:dashbuild@postgres:5432/dashbuild
+      REDIS_URL: redis://redis:6379
+      SNOWFLAKE_ACCOUNT: ${SNOWFLAKE_ACCOUNT:-}
+      SNOWFLAKE_USER: ${SNOWFLAKE_USER:-}
+      SNOWFLAKE_PASSWORD: ${SNOWFLAKE_PASSWORD:-}
+      SNOWFLAKE_WAREHOUSE: ${SNOWFLAKE_WAREHOUSE:-}
+      SNOWFLAKE_DATABASE: ${SNOWFLAKE_DATABASE:-}
+      SNOWFLAKE_SCHEMA: ${SNOWFLAKE_SCHEMA:-}
+      JWT_SECRET: ${JWT_SECRET:-dev_jwt_secret_change_in_prod}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - dashbuild-network
+
+  dashbuild-bff:
+    build:
+      context: ..
+      dockerfile: apps/bff/Dockerfile
+    container_name: dashbuild-bff
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      PORT: 3001
+      JWT_SECRET: ${JWT_SECRET:-dev_jwt_secret_change_in_prod}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      REDIS_URL: redis://redis:6379
+      DASHBUILD_API_URL: http://dashbuild-api:8000
+      QUERY_CACHE_TTL_SECONDS: ${QUERY_CACHE_TTL_SECONDS:-300}
+    depends_on:
+      redis:
+        condition: service_healthy
+      dashbuild-api:
+        condition: service_started
+    networks:
+      - dashbuild-network
+
+volumes:
+  postgres_data:
+
+networks:
+  dashbuild-network:
+    driver: bridge

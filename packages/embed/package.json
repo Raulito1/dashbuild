@@ -1,0 +1,28 @@
+{
+  "name": "@dashbuild/embed",
+  "version": "0.1.0",
+  "description": "DashBuild embed SDK — drop charts and dashboards into any React app",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "vite build --lib",
+    "dev": "vite build --watch"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "dependencies": {
+    "@dashbuild/shared": "workspace:*",
+    "echarts": "^5.5.1",
+    "echarts-for-react": "^3.0.2"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  }
+}
